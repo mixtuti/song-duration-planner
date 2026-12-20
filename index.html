@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>楽曲尺計算ツール</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #101513;
+            --panel: #19211e;
+            --line: #34423b;
+            --accent: #45ef91;
+            --muted: #a2b3aa;
+            --bad: #ff8585
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: #edf5ef;
+            font: 15px/1.6 system-ui, sans-serif
+        }
+
+        main {
+            max-width: 1200px;
+            margin: auto;
+            padding: 28px
+        }
+
+        h1 {
+            font-size: 28px;
+            margin: 0
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 16px
+        }
+
+        p {
+            margin: 6px 0;
+            color: var(--muted)
+        }
+
+        header {
+            margin-bottom: 24px
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 12px
+        }
+
+        .cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px
+        }
+
+        label {
+            display: block;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        input,
+        select,
+        button {
+            font: inherit;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: #101915;
+            color: inherit;
+            padding: 8px;
+            min-width: 0
+        }
+
+        input,
+        select {
+            width: 100%
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        button:hover,
+        button:focus-visible {
+            border-color: var(--accent)
+        }
+
+        input:focus,
+        select:focus {
+            outline: 1px solid var(--accent)
+        }
+
+        .primary {
+            background: var(--accent);
+            color: #102319;
+            font-weight: bold
+        }
+
+        .big {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums
+        }
+
+        .bad {
+            color: var(--bad) !important
+        }
+
+        .metrics {
+            margin-top: 16px
+        }
+
+        .metric {
+            padding: 12px;
+            background: #111a15;
+            border-radius: 8px
+        }
+
+        .muted,
+        small {
+            color: var(--muted)
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-variant-numeric: tabular-nums
+        }
+
+        td,
+        th {
+            padding: 9px 6px;
+            border-bottom: 1px solid var(--line);
+            text-align: right
+        }
+
+        th {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        td:first-child,
+        th:first-child {
+            text-align: left
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0
+        }
+
+        .scroll {
+            overflow-x: auto
+        }
+
+        .track {
+            display: flex;
+            height: 32px;
+            background: #101915;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 14px 0
+        }
+
+        .track span {
+            overflow: hidden;
+            white-space: nowrap;
+            text-align: center;
+            font-size: 12px;
+            line-height: 32px;
+            color: #102319;
+            border-right: 1px solid #19211e
+        }
+
+        .sectionrow input {
+            min-width: 65px
+        }
+
+        .sectionrow td:first-child {
+            min-width: 120px
+        }
+
+        .sectionrow button {
+            padding: 4px 8px
+        }
+
+        .sectionrow td:last-child {
+            white-space: nowrap
+        }
+
+        .status {
+            min-height: 24px;
+            color: var(--bad)
+        }
+
+        footer {
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        @media(max-width:760px) {
+            main {
+                padding: 14px
+            }
+
+            .cols {
+                grid-template-columns: 1fr
+            }
+
+            .big {
+                font-size: 25px
+            }
+        }
+
+        .sectionrow td:nth-child(3) {
+            min-width: 145px
+        }
+
+        .sectionrow td:nth-child(4),
+        .sectionrow td:nth-child(5) {
+            min-width: 95px
+        }
+
+        .sectionrow td:nth-child(6),
+        .sectionrow td:nth-child(7),
+        .sectionrow td:nth-child(8) {
+            white-space: nowrap
+        }
+
+        .sectionrow td:last-child {
+            min-width: 220px
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header><small>SONG DURATION PLANNER / 1.0</small>
+            <h1>楽曲尺計算ツール</h1>
+            <p>制限時間から、作曲に使える小節数と楽曲構成を設計する。</p>
+        </header>
+        <section class="panel">
+            <h2>共通設定</h2>
+            <div class="grid"><label>BPM（四分音符基準）<input id="bpm" type="number" min="0.01" step="any"
+                        value="180"></label><label>拍子・分子<input id="num" type="number" min="1" step="1"
+                        value="4"></label><label>拍子・分母<select id="den">
+                        <option>2</option>
+                        <option selected>4</option>
+                        <option>8</option>
+                        <option>16</option>
+                        <option>32</option>
+                    </select></label><label>制限時間（分）<input id="minutes" type="number" min="0" step="1"
+                        value="4"></label><label>秒<input id="seconds" type="number" min="0" step="any"
+                        value="0"></label><label>余韻・無音の確保（秒）<input id="reserve" type="number" min="0" step="any"
+                        value="0"></label></div>
+            <div id="error" class="status" role="status"></div>
+            <div class="grid metrics">
+                <div class="metric"><small>使用可能な最大小節数（共通設定）</small>
+                    <div class="big" id="max">—</div>
+                </div>
+                <div class="metric"><small>1小節の長さ</small>
+                    <div class="big" id="unit">—</div>
+                </div>
+                <div class="metric"><small>作曲に使える時間</small>
+                    <div class="big" id="budget">—</div>
+                </div>
+            </div>
+        </section>
+        <div class="cols">
+            <section class="panel">
+                <h2>区切りの良い小節数</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>単位</th>
+                            <th>小節数</th>
+                            <th>曲時間</th>
+                            <th>残り時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blocks"></tbody>
+                </table>
+                <p>制限内に収まる最大の倍数を表示します。</p>
+            </section>
+            <section class="panel">
+                <h2>小節数 → 曲時間・必要BPM</h2><label>想定小節数<input id="bars" type="number" min="0" step="1" value="160"></label>
+                <div class="actions" id="presets"></div>
+                <div class="grid">
+                    <div class="metric"><small>曲時間（余韻除く）</small>
+                        <div class="big" id="duration">—</div>
+                    </div>
+                    <div class="metric"><small>制限内に収める最低BPM</small>
+                        <div class="big" id="minimum">—</div>
+                    </div>
+                </div>
+                <p id="remaining"></p>
+            </section>
+        </div>
+        <section class="panel">
+            <h2>楽曲構成プランナー</h2>
+            <div class="actions"><label>構成案<select id="plan"></select></label><button id="newPlan">新規案</button><button
+                    id="copyPlan">複製</button><button id="renamePlan">名前変更</button><button id="deletePlan">削除</button>
+            </div>
+            <div class="grid">
+                <div class="metric"><small>使用小節数</small>
+                    <div class="big" id="used">—</div>
+                </div>
+                <div class="metric"><small>残り小節数（共通拍子・BPM換算）</small>
+                    <div class="big" id="left">—</div>
+                </div>
+                <div class="metric"><small>曲時間</small>
+                    <div class="big" id="songtime">—</div>
+                </div>
+                <div class="metric"><small>残り時間 / 超過時間</small>
+                    <div class="big" id="songleft">—</div>
+                </div>
+            </div>
+            <p>空欄は共通設定を使用。拍子は 7/8, 4/4 のように入力すると小節ごとに反復します。終了BPMを指定すると四分音符の進行に対して直線的に変化します。</p>
+            <p id="planError" class="status"></p>
+            <div class="track" id="track"></div>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>セクション</th>
+                            <th>小節数</th>
+                            <th>拍子パターン</th>
+                            <th>開始BPM</th>
+                            <th>終了BPM</th>
+                            <th>開始小節</th>
+                            <th>開始時間</th>
+                            <th>長さ</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sections"></tbody>
+                </table>
+            </div>
+            <div class="actions"><button class="primary" id="add">＋ セクション追加</button><button
+                    id="useTotal">合計小節数を単一テンポ計算に反映</button></div>
+            <h2>構成案の比較</h2>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>構成案</th>
+                            <th>小節数</th>
+                            <th>曲時間</th>
+                            <th>残り時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparePlans"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>BPM別の曲時間比較</h2>
+            <p>共通設定の拍子・制限時間と想定小節数を使用します。構成案の個別設定は反映しません。</p>
+            <div class="grid"><label>開始BPM<input id="from" type="number" min="0.01" step="any"
+                        value="160"></label><label>終了BPM<input id="to" type="number" min="0.01" step="any"
+                        value="200"></label><label>刻み<input id="step" type="number" min="0.01" step="any"
+                        value="5"></label></div>
+            <p id="compareError" class="status"></p>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>BPM</th>
+                            <th>曲時間</th>
+                            <th>最大小節数</th>
+                            <th>残り時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compare"></tbody>
+                </table>
+            </div>
+        </section>
+        <footer>設定・構成案はブラウザ内に自動保存されます。<span id="saveStatus"></span>　<button id="reset">初期状態に戻す</button></footer>
+    </main>
+    <script>
+        'use strict';
+        // 計算処理：BPMは四分音符基準。時間の丸めは表示時のみ行う。
+        const $ = id => document.getElementById(id), ids = ['bpm', 'num', 'den', 'minutes', 'seconds', 'reserve', 'bars', 'from', 'to', 'step'];
+        const number = id => $(id).value.trim() === '' ? NaN : Number($(id).value);
+        const fmt = t => { if (!Number.isFinite(t)) return '—'; const ms = Math.round(Math.abs(t) * 1000); return (t < 0 ? '−' : '') + Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(3).padStart(6, '0') };
+        const maxBars = (budget, unit) => Math.floor(budget / unit + 1e-9);
+        const defaultSections = () => ['イントロ', 'Aメロ', 'Bメロ', 'サビ', '間奏', 'Aメロ2', 'Bメロ2', 'サビ2', 'Cメロ', 'ラスサビ', 'アウトロ'].map((name, i) => ({ name, bars: [8, 16, 8, 16, 8, 16, 8, 16, 8, 16, 8][i] }));
+        let plans = [{ name: '構成案 A', sections: defaultSections() }], active = 0; const key = 'song-duration-planner-v1';
+        try { const saved = JSON.parse(localStorage.getItem(key)); if (saved) { ids.forEach(id => { if (saved.settings?.[id] != null) $(id).value = saved.settings[id] }); if (Array.isArray(saved.plans) && saved.plans.length && saved.plans.every(p => typeof p.name === 'string' && Array.isArray(p.sections) && p.sections.every(s => typeof s.name === 'string' && Number.isSafeInteger(s.bars) && s.bars >= 0))) { plans = saved.plans; active = Math.min(plans.length - 1, Math.max(0, Number.isInteger(saved.active) ? saved.active : 0)) } } } catch (e) { }
+        function save() { try { localStorage.setItem(key, JSON.stringify({ settings: Object.fromEntries(ids.map(id => [id, $(id).value])), plans, active })); $('saveStatus').textContent = ' 保存済み' } catch (e) { $('saveStatus').textContent = ' 自動保存できません（ブラウザ設定を確認）' } }
+        function put(id, value, bad = false) { $(id).textContent = value; $(id).classList.toggle('bad', bad) }
+        function row(body, values) { const tr = body.insertRow(); values.forEach(v => { const td = tr.insertCell(); td.textContent = v }); return tr }
+        function total(p) { return p.sections.reduce((a, s) => a + s.bars, 0) }
+        function settings() { const b = number('bpm'), n = number('num'), d = number('den'), m = number('minutes'), s = number('seconds'), r = number('reserve'); const unit = 240 * n / (b * d), budget = m * 60 + s - r; return { b, n, d, unit, budget, valid: [b, n, d, m, s, r, unit, budget].every(Number.isFinite) && b > 0 && Number.isInteger(n) && n > 0 && Number.isInteger(m) && m >= 0 && s >= 0 && r >= 0 && budget >= 0 && unit > 0 && Number.isSafeInteger(maxBars(budget, unit)) } }
+        // 拍子パターンの総四分音符数を周期単位で計算する。
+        function sectionTime(s, c) {
+            const raw = (s.meter || '').trim();
+            const pattern = raw ? raw.split(/[,、;\s]+/).map(x => { const m = x.match(/^(\d+)\/(1|2|4|8|16|32|64)$/); return m && Number(m[1]) > 0 && Number.isSafeInteger(Number(m[1])) ? 4 * Number(m[1]) / Number(m[2]) : NaN }) : [4 * c.n / c.d];
+            const a = String(s.tempo ?? '').trim() === '' ? c.b : Number(s.tempo), b = String(s.endTempo ?? '').trim() === '' ? a : Number(s.endTempo);
+            if (!pattern.every(x => Number.isFinite(x) && x > 0) || !Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return NaN;
+            const q = Math.floor(s.bars / pattern.length) * pattern.reduce((x, y) => x + y, 0) + pattern.slice(0, s.bars % pattern.length).reduce((x, y) => x + y, 0);
+            const delta = b - a, ratio = delta / a;
+            return Math.abs(ratio) < 1e-8 ? 60 * q / a : 60 * q * (Number.isFinite(ratio) && ratio > -1 ? Math.log1p(ratio) : Math.log(b) - Math.log(a)) / delta;
+        }
+        function planTime(p, c) { return p.sections.reduce((a, s) => a + sectionTime(s, c), 0) }
+        function render() {
+            const { b, n, d, unit, budget, valid } = settings(), u = valid ? unit : NaN, t = valid ? budget : NaN, max = valid ? maxBars(t, u) : NaN, bars = number('bars'), bv = Number.isSafeInteger(bars) && bars >= 0, dur = bv ? bars * u : NaN; put('error', valid ? '' : '共通設定に有効な数値を入力してください。確保時間は制限時間以下にしてください。'); put('max', valid ? max + ' 小節' : '—'); put('unit', valid ? u.toFixed(3) + ' 秒' : '—'); put('budget', fmt(t)); $('blocks').replaceChildren();[4, 8, 16, 32].forEach(k => { const count = Math.floor(max / k) * k; row($('blocks'), [k + ' 小節', valid ? count : '—', fmt(count * u), fmt(t - count * u)]) }); put('duration', fmt(dur)); put('minimum', valid && bv && t > 0 ? (Math.ceil(bars * 240 * n / d / t * 100 - 1e-9) / 100).toFixed(2) : '—'); put('remaining', !bv ? '想定小節数は0以上の整数を入力してください。' : valid ? (t - dur >= -1e-9 ? '残り時間：' : '超過時間：') + fmt(Math.abs(t - dur)) : '—', valid && dur > t + 1e-9);
+            const p = plans[active], sum = total(p), c = { b, n, d }, times = p.sections.map(s => valid ? sectionTime(s, c) : NaN), song = valid ? times.reduce((a, v) => a + v, 0) : NaN, remaining = t - song;
+            put('planError', valid && times.some(v => !Number.isFinite(v)) ? '拍子パターンまたはBPMの入力を確認してください。' : '');
+            put('used', sum + ' 小節'); put('left', Number.isFinite(remaining) ? (remaining >= 0 ? maxBars(remaining, u) : -Math.ceil(-remaining / u - 1e-9)) + ' 小節' : '—', remaining < 0); put('songtime', fmt(song)); put('songleft', fmt(remaining), remaining < 0); let start = 0, elapsed = 0; const colors = ['#86c5a4', '#45ef91', '#78c9dc', '#e6d77d', '#c6a9e8']; $('track').replaceChildren(); p.sections.forEach((s, i) => { const tr = $('sections').rows[i], time = times[i]; if (tr) { tr.cells[5].textContent = s.bars ? start + 1 : '—'; tr.cells[6].textContent = fmt(elapsed); tr.cells[7].textContent = fmt(time) } start += s.bars; elapsed += time; if (time > 0 && Number.isFinite(song)) { const span = document.createElement('span'); span.style.flex = String(time); span.style.background = colors[i % colors.length]; span.textContent = s.name; span.title = s.name + ' / ' + s.bars + '小節 / ' + fmt(time); $('track').append(span) } }); $('comparePlans').replaceChildren(); plans.forEach(p => { const count = total(p), time = valid ? planTime(p, c) : NaN; const tr = row($('comparePlans'), [p.name, count, fmt(time), fmt(t - time)]); tr.cells[3].classList.toggle('bad', time > t + 1e-9) });
+            $('compare').replaceChildren(); const f = number('from'), end = number('to'), step = number('step'), count = Math.floor((end - f) / step + 1e-9) + 1; const ok = [f, end, step, count].every(Number.isFinite) && f > 0 && end >= f && step > 0 && count <= 500; put('compareError', ok ? '' : 'BPM範囲と刻みを確認してください（最大500行）。'); if (ok && valid && bv) for (let i = 0; i < count; i++) { const tempo = f + i * step, mu = 240 * n / (tempo * d), time = bars * mu; const tr = row($('compare'), [Number(tempo.toFixed(8)), fmt(time), maxBars(t, mu), fmt(t - time)]); tr.cells[3].classList.toggle('bad', time > t + 1e-9) } save()
+        }
+        // 構成編集：入力中は行を再生成せず、計算結果だけ更新する。
+        function rebuild() { const sel = $('plan'); sel.replaceChildren(); plans.forEach((p, i) => { const o = new Option(p.name, i); sel.add(o) }); sel.value = active; const body = $('sections'); body.replaceChildren(); plans[active].sections.forEach((s, i) => { const tr = row(body, ['', '', '', '', '', '', '', '', '']); tr.className = 'sectionrow'; const name = document.createElement('input'); name.value = s.name; name.setAttribute('aria-label', 'セクション名'); name.oninput = () => { s.name = name.value; render() }; tr.cells[0].append(name); const input = document.createElement('input'); input.type = 'number'; input.min = 0; input.step = 1; input.value = s.bars; input.setAttribute('aria-label', '小節数'); input.oninput = () => { const v = Number(input.value); if (input.value !== '' && Number.isSafeInteger(v) && v >= 0) { s.bars = v; input.setCustomValidity(''); render() } else input.setCustomValidity('0以上の整数を入力してください') }; input.onblur = () => { input.value = s.bars; input.setCustomValidity('') }; tr.cells[1].append(input);[['meter', '7/8, 4/4', '拍子パターン'], ['tempo', '共通', '開始BPM'], ['endTempo', '一定', '終了BPM']].forEach(([key, placeholder, label], j) => { const field = document.createElement('input'); field.type = key === 'meter' ? 'text' : 'number'; if (key !== 'meter') { field.min = '0.01'; field.step = 'any' } field.placeholder = placeholder; field.value = s[key] ?? ''; field.setAttribute('aria-label', label); field.oninput = () => { s[key] = field.value; render() }; tr.cells[j + 2].append(field) });[['−4', () => { s.bars = Math.max(0, s.bars - 4); rebuild() }], ['+4', () => { s.bars += 4; rebuild() }], ['↑', () => move(i, -1)], ['↓', () => move(i, 1)], ['削除', () => { plans[active].sections.splice(i, 1); rebuild() }]].forEach(([label, fn]) => { const btn = document.createElement('button'); btn.textContent = label; btn.onclick = fn; tr.cells[8].append(btn) }) }); render() }
+        function move(i, delta) { const a = plans[active].sections, j = i + delta; if (j >= 0 && j < a.length) { [a[i], a[j]] = [a[j], a[i]]; rebuild() } }
+        ids.forEach(id => $(id).addEventListener('input', render));[4, 8, 16, 32, 64, 128, 160, 192].forEach(v => { const btn = document.createElement('button'); btn.textContent = v; btn.onclick = () => { $('bars').value = v; render() }; $('presets').append(btn) }); $('plan').onchange = () => { active = Number($('plan').value); rebuild() }; $('newPlan').onclick = () => { const name = prompt('構成案の名前', '構成案 ' + (plans.length + 1)); if (name?.trim()) { plans.push({ name: name.trim(), sections: [] }); active = plans.length - 1; rebuild() } }; $('copyPlan').onclick = () => { const p = JSON.parse(JSON.stringify(plans[active])); p.name += '（コピー）'; plans.push(p); active = plans.length - 1; rebuild() }; $('renamePlan').onclick = () => { const name = prompt('構成案の名前', plans[active].name); if (name?.trim()) { plans[active].name = name.trim(); rebuild() } }; $('deletePlan').onclick = () => { if (plans.length > 1 && confirm('この構成案を削除しますか？')) { plans.splice(active, 1); active = Math.max(0, active - 1); rebuild() } }; $('add').onclick = () => { plans[active].sections.push({ name: '新規セクション', bars: 8 }); rebuild() }; $('useTotal').onclick = () => { $('bars').value = total(plans[active]); render() }; $('reset').onclick = () => { if (confirm('すべての設定と構成案を初期化しますか？')) { ids.forEach(id => { $(id).value = $(id).defaultValue || '4' }); $('den').value = '4'; plans = [{ name: '構成案 A', sections: defaultSections() }]; active = 0; rebuild() } }; rebuild();
+    </script>
+</body>
+
+</html>
